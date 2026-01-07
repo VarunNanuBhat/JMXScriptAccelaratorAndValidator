@@ -1,4 +1,5 @@
 import ttkbootstrap as ttk
+
 from file_upload_page import FileUploadPage
 from select_functionality import SelectFunctionality
 from http_header_modify_page import HttpHeaderPage
@@ -25,6 +26,10 @@ from checkout_for_endpoint_modifier_with_url import CheckoutPageForEndpointModif
 from checkout_for_replace_contents_page import CheckoutPageForReplaceText
 from homepage import HomePage
 
+# Validator
+from validator_file_upload_page import ValidatorFileUploadPage
+from validator_options_page import ValidatorOptionsPage
+from validator_report_page import ValidatorReportPage
 
 
 class App(ttk.Window):
@@ -32,11 +37,15 @@ class App(ttk.Window):
         super().__init__(themename="darkly")
         self.title("Modern JMeter Automation Tool")
 
-        # Set full screen dynamically
-        self.geometry(f"{self.winfo_screenwidth()}x{self.winfo_screenheight()}")
-        self.state("zoomed")  # Maximize window
+        # Fullscreen
+        self.state("zoomed")
 
-        # Initialize frames
+        # Root grid config (VERY IMPORTANT)
+        self.grid_rowconfigure(0, weight=1)
+        self.grid_columnconfigure(0, weight=1)
+
+        # Initialize pages
+        self.homepage = HomePage(self)
         self.file_upload_page = FileUploadPage(self)
         self.select_functionality = SelectFunctionality(self)
         self.http_header_modify_page = HttpHeaderPage(self)
@@ -61,19 +70,28 @@ class App(ttk.Window):
         self.modify_selected_samplers_page = ModifySelectedSamplersPage(self)
         self.checkout_for_endpoint_modifier_with_url = CheckoutPageForEndpointModifierWithURL(self)
         self.checkout_for_replace_contents_page = CheckoutPageForReplaceText(self)
-        self.homepage = HomePage(self)
+
+        # Validator pages
+        self.validator_file_upload_page = ValidatorFileUploadPage(self)
+        self.validator_options_page = ValidatorOptionsPage(self)
+        self.validator_report_page = ValidatorReportPage(self)
 
 
-        # Start with the file upload page
-        #self.show_page(self.file_upload_page)
+        # Stack all pages in same cell
+        for page in self.winfo_children():
+            page.grid(row=0, column=0, sticky="nsew")
+
+        # Show Home page FIRST
         self.show_page(self.homepage)
 
     def show_page(self, page):
-        """Hide all pages and show the specified one."""
-        for child in self.winfo_children():
-            child.pack_forget()
-        page.pack(pady=20)
+        page.tkraise()
 
+    def set_validator_jmx_files(self, files):
+        self.validator_jmx_files = files
+
+    def get_validator_jmx_files(self):
+        return self.validator_jmx_files
 
 if __name__ == "__main__":
     app = App()

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JMeter Script Validation Report - {{ file_name }}</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 20px;
+            background-color: #f4f7f6;
+            color: #333;
+        }
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        h1, h2, h3 {
+            color: #0056b3;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 10px;
+            margin-top: 30px;
+        }
+        .header-info {
+            background-color: #e9f5ff;
+            border-left: 5px solid #007bff;
+            padding: 15px;
+            margin-bottom: 25px;
+            border-radius: 4px;
+        }
+        .header-info p {
+            margin: 5px 0;
+            font-size: 1.1em;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px 15px;
+            text-align: left;
+        }
+        th {
+            background-color: #007bff;
+            color: white;
+            font-weight: bold;
+        }
+        tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+        tr:hover {
+            background-color: #e8f0fe;
+        }
+        .issue-severity-ERROR {
+            background-color: #ffe0e0; /* Light red */
+            color: #d32f2f; /* Darker red text */
+            font-weight: bold;
+        }
+        .issue-severity-WARNING {
+            background-color: #fffbe0; /* Light yellow */
+            color: #fbc02d; /* Darker yellow/orange text */
+            font-weight: bold;
+        }
+        .no-issues {
+            padding: 20px;
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 1.2em;
+            margin-top: 20px;
+        }
+        .summary-box {
+            background-color: #f0f8ff;
+            border: 1px solid #b3d9ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .summary-box p {
+            margin: 0 0 8px 0;
+        }
+        ul.validations {
+            list-style-type: disc;
+            padding-left: 20px;
+        }
+        ul.validations li {
+            margin-bottom: 5px;
+        }
+        .validation-category-section {
+            margin-top: 40px;
+            border: 1px solid #e0e0e0;
+            padding: 20px;
+            border-radius: 8px;
+            background-color: #fcfcfc;
+        }
+        .validation-category-section h2 {
+            border-bottom: none;
+            padding-bottom: 0;
+            margin-top: 0;
+            color: #007bff;
+        }
+
+        /* Styles for the new High-Level Summary section */
+        .category-summary-list {
+            list-style-type: none; /* Remove default bullets */
+            padding-left: 0;
+            margin-top: 15px;
+        }
+        .category-summary-list li {
+            background-color: #f8f8f8;
+            border: 1px solid #eee;
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            border-radius: 5px;
+            display: flex; /* Use flexbox for spacing between name and count */
+            justify-content: space-between; /* Pushes content to ends */
+            align-items: center;
+            font-size: 1.1em;
+        }
+        .category-summary-list li.has-issues {
+            background-color: #ffe0e0; /* Light red for categories with issues */
+            border-left: 5px solid #d32f2f; /* Red border */
+        }
+        .category-summary-list li.no-issues-summary {
+            background-color: #e6ffe6; /* Light green for categories with no issues */
+            border-left: 5px solid #28a745; /* Green border */
+        }
+        .category-summary-list .issue-count {
+            font-weight: bold;
+            color: #d32f2f; /* Red text for issue count */
+        }
+        .category-summary-list .issue-count-zero {
+            font-weight: bold;
+            color: #28a745; /* Green text for zero issue count */
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>JMeter Script Validation Report</h1>
+
+        <div class="header-info">
+            <p><strong>JMX File:</strong> {{ file_name }}</p>
+            <p><strong>Generated On:</strong> {{ timestamp }}</p>
+        </div>
+
+        <div class="summary-box">
+            <p><strong>Total Issues Found:</strong> {{ total_issues }}</p>
+            <p><strong>Validations Performed:</strong></p>
+            {% if selected_validations %}
+            <ul class="validations">
+                {% for validation in selected_validations %}
+                <li>{{ validation }}</li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p>No specific validation options were selected or recorded.</p>
+            {% endif %}
+        </div>
+
+        <section id="category-summary" class="section">
+            <h2>Summary of Issues by Category</h2>
+            {% if selected_validations %}
+            <ul class="category-summary-list">
+                {% for validation_name in selected_validations %}
+                    {% set issues_for_this_validation = issues_by_validation_option.get(validation_name, []) %}
+                    <li class="{% if issues_for_this_validation|length > 0 %}has-issues{% else %}no-issues-summary{% endif %}">
+                        <strong>{{ validation_name }}:</strong>
+                        {% if issues_for_this_validation|length > 0 %}
+                            <span class="issue-count">{{ issues_for_this_validation|length }} Issue(s)</span>
+                        {% else %}
+                            <span class="issue-count-zero">No issues found</span>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p>No validation options were selected to provide a category summary.</p>
+            {% endif %}
+        </section>
+        <h1>Detailed Issues by Validation Category</h1>
+        {% if selected_validations %}
+            {% for validation_name in selected_validations %}
+                <div class="validation-category-section">
+                    {% set issues_for_this_validation = issues_by_validation_option.get(validation_name, []) %}
+                    <h2>{{ validation_name }}: {{ issues_for_this_validation | length }} Issue(s)</h2>
+
+                    {% if issues_for_this_validation %}
+                        {% set issues_by_tg = _group_issues_by_thread_group(issues_for_this_validation) %}
+                        {% for thread_group, tg_issues in issues_by_tg.items() %}
+                            <h3>Thread Group / Test Fragment: <em>{{ thread_group }}</em></h3>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Severity</th>
+                                        <th>Type</th>
+                                        <th>Location</th>
+                                        <th>Description</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for issue in tg_issues %}
+                                    <tr class="issue-severity-{{ issue.severity }}">
+                                        <td>{{ issue.severity }}</td>
+                                        <td>{{ issue.type }}</td>
+                                        <td>{{ issue.location }}</td>
+                                        <td>{{ issue.description }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        {% endfor %}
+                    {% else %}
+                        <div class="no-issues">
+                            <p>🎉 No issues found for this JMeter script w.r.t. {{ validation_name }}. Well done!</p>
+                        </div>
+                    {% endif %}
+                </div> {% endfor %}
+        {% else %}
+            <div class="no-issues">
+                <p>No validation options were selected, so no detailed issues are available.</p>
+            </div>
+        {% endif %}
+
+    </div>
+</body>
+</html>
